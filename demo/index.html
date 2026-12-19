@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="auto">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a0a0c" media="(prefers-color-scheme: dark)">
+  <title>Lok-Übergabebuch Demo</title>
+  <meta name="claude:search" content="Demo des digitalen Lok-Übergabebuchs: Übernahme, Übergabe, Mängel, Werkstatt und Verwaltung mit Beispieldaten im Browser.">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    #demo-leiste { display: flex; flex-wrap: wrap; gap: .35rem .75rem; align-items: center; justify-content: center;
+      padding: .4rem .75rem; font: 500 .8rem/1.3 system-ui, sans-serif; background: #fff4d6; color: #5a4300; border-bottom: 1px solid #f0dca0; }
+    #demo-leiste select, #demo-leiste button { font: inherit; padding: .2rem .5rem; border-radius: .5rem; border: 1px solid #d9c27f; background: #fffaf0; color: inherit; }
+    @media (prefers-color-scheme: dark) { #demo-leiste { background: #2b2410; color: #f3dfa2; border-color: #4a3d16; }
+      #demo-leiste select, #demo-leiste button { background: #1d180a; border-color: #5c4c1c; } }
+    #demo-leiste .steuer { display: flex; gap: .5rem; }
+    #demo-leiste select, #demo-leiste button { min-height: 0; height: auto; width: auto; margin: 0; font-size: .8rem; line-height: 1.3; }
+    @media print { #demo-leiste { display: none; } }
+  </style>
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <div id="demo-leiste" role="region" aria-label="Demo">
+    <span class="text"><strong>Demo</strong> · jedes Passwort und jeder 6-stellige Code geht</span>
+    <span class="steuer">
+      <select aria-label="Als andere Person ansehen">
+        <option value="">Rolle wechseln …</option>
+        <option value="L001">Lokführer (Lars)</option>
+        <option value="W001">Werkstatt (Walter)</option>
+        <option value="D001">Disposition (Dora)</option>
+        <option value="A001">Verwaltung (Anna)</option>
+      </select>
+      <button type="button">Zurücksetzen</button>
+    </span>
+  </div>
+  <div id="app">
+    <main><p class="lade">Wird geladen …</p></main>
+  </div>
+</body>
+</html>

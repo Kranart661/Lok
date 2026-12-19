@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "seed-demo": "tsx scripts/seed-demo.ts",
-    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
+    "build-demo": "node scripts/build-demo.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",

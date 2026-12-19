@@ -91,8 +91,10 @@ setUnauthorizedHandler(() => {
 });
 
 window.addEventListener('hashchange', render);
+// Neustart von außen (z. B. Rollenwechsel in der Demo-Version)
+window.addEventListener('lokbuch:neustart', () => { state.me = null; start(); });
 start();
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !window.LOKBUCH_DEMO) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 }
