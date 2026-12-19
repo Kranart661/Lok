@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import QRCode from 'qrcode';
 import { z } from 'zod';
 import type { Config } from '../config.js';
 import { withTx, type Db } from '../db.js';
@@ -71,7 +72,11 @@ export function authRoutes(app: FastifyInstance, db: Db, cfg: Config) {
     if (rows[0].totp_enabled) throw badRequest('Die Authenticator-App ist bereits eingerichtet.');
     const secret = newTotpSecret();
     await db.query('UPDATE users SET totp_secret_enc = $2 WHERE id = $1', [s.userId, encrypt(secret, cfg.APP_ENCRYPTION_KEY)]);
-    return { otpauthUrl: otpauthUrl(rows[0].personnel_no, cfg.TOTP_ISSUER, secret), secret };
+    const url = otpauthUrl(rows[0].personnel_no, cfg.TOTP_ISSUER, secret);
+    // QR-Code als Bild, damit die Web-App keine externe Bibliothek laden muss
+    const qr = await QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 2, width: 280 });
+    // Geheimnis in 4er-Gruppen, falls jemand es von Hand eintippen muss
+    return { otpauthUrl: url, secret, secretGrouped: secret.match(/.{1,4}/g)!.join(' '), qr };
   });
 
   // Schritt 2b: 6-stelligen Code aus der Authenticator-App prüfen

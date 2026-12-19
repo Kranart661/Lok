@@ -47,7 +47,7 @@ describe('Übergabebuch', () => {
     expect(bad.statusCode).toBe(400);
     const msgs: string[] = bad.json().details;
     expect(msgs).toContain('Zählerstand „energie_kwh“ fehlt.');
-    expect(msgs).toContain('Checkliste: „PZB geprüft“ fehlt.');
+    expect(msgs).toContain('Prüfung: „PZB geprüft“ fehlt.');
 
     const ok = await lf.post('/api/entries', {
       locomotiveId: loco, kind: 'uebernahme', locationId: loc,
