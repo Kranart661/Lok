@@ -4,12 +4,13 @@ import { get, post } from '../api.js';
 import { h, mount } from '../dom.js';
 import { state } from '../store.js';
 import { actionButton, field, go, page } from '../ui.js';
+import { icon } from '../icons.js';
 
 export function loginView(onDone) {
   const err = h('div');
   const login = h('input', { autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', required: true, name: 'login' });
   const pw = h('input', { type: 'password', autocomplete: 'current-password', required: true, name: 'password' });
-  const show = h('button.knopf.zweit.inline', { type: 'button', 'aria-pressed': 'false' }, 'Passwort zeigen');
+  const show = h('button.knopf.zweit.inline.klein', { type: 'button', 'aria-pressed': 'false' }, 'Passwort zeigen');
   show.addEventListener('click', () => {
     const visible = pw.type === 'text';
     pw.type = visible ? 'password' : 'text';
@@ -25,17 +26,18 @@ export function loginView(onDone) {
     else codeView(onDone);
   }, { errorSlot: err, type: 'submit' });
 
-  page({ title: 'Anmelden', back: null },
+  page({ title: 'Anmelden', back: null }, h('div.anmeldung',
     h('h1', 'Anmelden'),
+    h('p.unterzeile', 'Mit Personalnummer und Passwort'),
     h('form', { onsubmit: (e) => { e.preventDefault(); submit.click(); } },
       field('Personalnummer', login, 'oder E-Mail-Adresse'),
       field('Passwort', pw),
-      h('div', show),
+      h('div.werkzeuge', show),
       err,
       h('div.knoepfe', submit),
     ),
     h('p.leise.klein', 'Passwort vergessen? Bitte bei der Verwaltung melden. Sie schickt dir einen neuen Link.'),
-  );
+  ));
   login.focus();
 }
 
@@ -67,13 +69,13 @@ function codeView(onDone) {
     if (code.value.replace(/\D/g, '').length === 6) submit.click();
   });
 
-  page({ title: 'Code eingeben', back: null },
+  page({ title: 'Code eingeben', back: null }, h('div.anmeldung',
     h('h1', 'Code eingeben'),
     h('p', 'Öffne die Authenticator-App auf deinem Handy und gib den 6-stelligen Code für „Lok-Übergabebuch“ ein.'),
     h('form', { onsubmit: (e) => { e.preventDefault(); submit.click(); } }, code, err, h('div.knoepfe', submit)),
     h('p.leise.klein', 'Neues Handy oder App gelöscht? Die Verwaltung kann den Code zurücksetzen.'),
     h('button.knopf.zweit', { type: 'button', onclick: () => loginView(onDone) }, 'Abbrechen'),
-  );
+  ));
   code.focus();
 }
 
@@ -127,7 +129,7 @@ export function setPasswordView() {
   const hint = h('p.hilfe');
   pw1.addEventListener('input', () => {
     const n = pw1.value.length;
-    hint.textContent = n === 0 ? '' : n < 12 ? `Noch ${12 - n} Zeichen` : 'Länge passt ✓';
+    hint.textContent = n === 0 ? '' : n < 12 ? `Noch ${12 - n} Zeichen` : 'Länge passt';
   });
 
   const submit = actionButton('Passwort speichern', async () => {
@@ -135,7 +137,7 @@ export function setPasswordView() {
     if (pw1.value !== pw2.value) throw new Error('Die beiden Passwörter stimmen nicht überein.');
     await post('/api/auth/token', { token, password: pw1.value }, { quiet401: true });
     page({ title: 'Passwort gespeichert', back: null },
-      h('div.erfolg', h('div.haken', '✓'), h('h1', 'Passwort gespeichert')),
+      h('div.erfolg', h('div.haken', icon('check', { size: 40 })), h('h1', 'Passwort gespeichert')),
       h('p', 'Melde dich jetzt mit deiner Personalnummer und dem neuen Passwort an.'),
       h('a.knopf', { href: '/' }, 'Zur Anmeldung'),
     );

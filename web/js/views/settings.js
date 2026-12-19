@@ -4,14 +4,15 @@ import { ROLE_LABEL, formatDate, h, mount } from '../dom.js';
 import { clearLocalData, myQueue, prefs, queue, removeFromQueue, setPrefs, state, syncQueue } from '../store.js';
 import { actionButton, choice, field, go, page } from '../ui.js';
 import { logout } from './login.js';
+import { icon } from '../icons.js';
 
 export function settingsView() {
   const me = state.me;
   const p = prefs();
   const theme = choice([
     { value: 'auto', label: 'Automatisch', sub: 'wie das Handy' },
-    { value: 'light', label: '☀️ Tag' },
-    { value: 'dark', label: '🌙 Nacht' },
+    { value: 'light', label: 'Tag', icon: 'sun' },
+    { value: 'dark', label: 'Nacht', icon: 'moon' },
   ], { value: p.theme, name: 'Darstellung', onChange: (v) => setPrefs({ theme: v }) });
   const size = choice([
     { value: 1, label: 'Normal' },
@@ -49,7 +50,7 @@ export function changePasswordView() {
     if (n1.value !== n2.value) throw new Error('Die beiden neuen Passwörter stimmen nicht überein.');
     await post('/api/auth/password', { current: cur.value, next: n1.value });
     page({ title: 'Passwort geändert', back: '#/einstellungen' },
-      h('div.erfolg', h('div.haken', '✓'), h('h1', 'Passwort geändert')),
+      h('div.erfolg', h('div.haken', icon('check', { size: 40 })), h('h1', 'Passwort geändert')),
       h('p', 'Auf allen anderen Geräten wurdest du abgemeldet.'),
       h('a.knopf', { href: '#/start' }, 'Zur Startseite'));
   }, { errorSlot: err, type: 'submit' });
@@ -70,7 +71,7 @@ export function queueView() {
     const others = queue().length - q.length;
     mount(main,
       h('h1', 'Nicht gesendete Einträge'),
-      q.length ? null : h('p', 'Alle Einträge sind gesendet. 👍'),
+      q.length ? null : h('div.meldung.ok', 'Alle Einträge sind gesendet.'),
       h('ul.liste', q.map((item) => h('li.karte',
         h('strong', item.label ?? 'Eintrag'),
         h('p.leise.klein', `Erfasst ${formatDate(item.savedAt)}`),

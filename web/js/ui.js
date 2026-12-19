@@ -1,6 +1,7 @@
 // Gemeinsame Bausteine der Oberfläche: Rahmen mit Kopfzeile, Meldungen, Knöpfe.
 import { ApiError, OfflineError } from './api.js';
 import { $, h, mount } from './dom.js';
+import { icon } from './icons.js';
 import { myQueue, state, subscribe, syncQueue } from './store.js';
 
 export const go = (hash) => {
@@ -19,10 +20,10 @@ export function page({ title, back = '#/start', wide = false }, ...content) {
     root,
     h('header.kopf', [
       back
-        ? h('button', { type: 'button', 'aria-label': 'Zurück', onclick: () => go(back) }, '‹ Zurück')
-        : h('span.titel', 'Übergabebuch'),
+        ? h('button', { type: 'button', onclick: () => go(back) }, icon('back', { size: 22 }), 'Zurück')
+        : h('span.marke', h('span.punkt', icon('train', { size: 18 })), 'Übergabebuch'),
       back ? h('span.titel', title) : null,
-      state.me ? h('button', { type: 'button', onclick: () => go('#/einstellungen'), 'aria-label': 'Mein Konto und Einstellungen' }, '☰ Menü') : null,
+      state.me ? h('button', { type: 'button', onclick: () => go('#/einstellungen'), 'aria-label': 'Menü: Konto und Einstellungen' }, icon('menu')) : null,
     ]),
     netzLeiste(),
     main,
@@ -41,10 +42,10 @@ function netzLeiste() {
     const waiting = q.filter((x) => !x.error).length;
     const failed = q.filter((x) => x.error).length;
     if (failed) {
-      mount(box, h('a.netz.fehler', { href: '#/warteschlange' },
+      mount(box, h('a.netz.fehler', { href: '#/warteschlange' }, icon('alert', { size: 18 }),
         `${failed} Eintrag${failed > 1 ? 'e' : ''} konnte${failed > 1 ? 'n' : ''} nicht gespeichert werden. Antippen zum Ansehen.`));
     } else if (!state.online) {
-      mount(box, h('div.netz.offline', waiting
+      mount(box, h('div.netz.offline', icon('offline', { size: 18 }), waiting
         ? `Kein Netz. ${waiting} Eintrag${waiting > 1 ? 'e' : ''} auf dem Gerät gespeichert, wird automatisch gesendet.`
         : 'Kein Netz. Neue Einträge werden auf dem Gerät gespeichert.'));
     } else if (waiting) {
@@ -118,7 +119,7 @@ export function choice(options, { value = null, onChange, cols = 1, name } = {})
   const wrap = h(`div.wahl${cols === 2 ? '.zwei' : ''}`, { role: 'group', 'aria-label': name });
   const buttons = options.map((o) => {
     const b = h(`button${o.cls ? `.${o.cls}` : ''}`, { type: 'button', 'aria-pressed': String(o.value === current) },
-      o.label, o.sub ? h('span.unter', o.sub) : null);
+      o.icon ? h('span.zeile-innen', icon(o.icon, { size: 20 }), o.label) : o.label, o.sub ? h('span.unter', o.sub) : null);
     b.addEventListener('click', () => {
       current = o.value;
       for (const [i, x] of buttons.entries()) x.setAttribute('aria-pressed', String(options[i].value === current));

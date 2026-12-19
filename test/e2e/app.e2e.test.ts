@@ -77,7 +77,7 @@ describe.skipIf(!hasChrome)('Web-App im Browser', () => {
     await expect.poll(() => lf.locator('.meldung.fehler').innerText()).toContain('Kilometerstand');
 
     await lf.getByLabel('Kilometerstand').fill('1.234.567');
-    await lf.getByRole('group', { name: 'PZB geprüft' }).getByRole('button', { name: /^✓ In Ordnung/ }).click();
+    await lf.getByRole('group', { name: 'PZB geprüft' }).getByRole('button', { name: /^In Ordnung/ }).click();
     await lf.getByRole('group', { name: 'Bremsprobe durchgeführt' }).getByRole('button', { name: /Nicht in Ordnung/ }).click();
     await lf.getByLabel('Hinweis zu Bremsprobe durchgeführt').fill('Bremse links schwach');
     await lf.getByRole('button', { name: 'Übernahme speichern' }).click();
@@ -111,11 +111,10 @@ describe.skipIf(!hasChrome)('Web-App im Browser', () => {
   it('ohne Netz wird der Eintrag auf dem Gerät gespeichert und später gesendet', async () => {
     const errors: string[] = [];
     const lf = await signIn('lf', errors);
-    await lf.getByRole('link', { name: /Lok abstellen/ }).first().click();
-    if (await lf.getByRole('heading', { name: /Welche Lok/ }).isVisible()) {
-      await lf.getByRole('link', { name: /185 001-1/ }).click();
-    }
-    await lf.getByRole('heading', { name: /Abstellung · Lok/ }).waitFor();
+    await lf.getByRole('link', { name: 'Lok abstellen' }).click();
+    await lf.getByRole('heading', { name: 'Welche Lok?' }).waitFor();
+    await lf.getByRole('link', { name: /185 001-1/ }).click();
+    await lf.getByRole('button', { name: 'Abstellung speichern' }).waitFor();
     await lf.getByLabel(/Bemerkung/).fill('Gleis 7, abgeschlossen');
     await lf.context().setOffline(true);
     await lf.getByRole('button', { name: 'Abstellung speichern' }).click();
@@ -135,7 +134,7 @@ describe.skipIf(!hasChrome)('Web-App im Browser', () => {
     const errors: string[] = [];
     const admin = await signIn('admin', errors);
     await admin.getByRole('link', { name: 'Nutzer' }).click();
-    await admin.getByRole('link', { name: '+ Neuer Nutzer' }).click();
+    await admin.getByRole('link', { name: 'Neuer Nutzer' }).click();
     await admin.getByLabel('Name').fill('Karl Neu');
     await admin.getByLabel(/^Personalnummer/).fill('L099');
     await admin.getByRole('button', { name: 'Nutzer anlegen' }).click();

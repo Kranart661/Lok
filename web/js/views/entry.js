@@ -7,6 +7,7 @@ import {
 import { loadLocations, loadOverview, state, submitEntry } from '../store.js';
 import { actionButton, badge, choice, errorBox, field, go, hinweisBox, loading, page } from '../ui.js';
 import { entryItem } from './home.js';
+import { icon } from '../icons.js';
 
 const SAVE_LABEL = {
   uebernahme: 'Übernahme speichern',
@@ -50,7 +51,7 @@ export async function entryFormView(kind, lokId, original = null) {
   const parts = [];
   const read = []; // Funktionen, die ihren Teil zum Eintrag beitragen oder Fehler melden
 
-  parts.push(h('h1', `${title} · Lok ${lok.number}`));
+  parts.push(h('h1', `Lok ${lok.number}`), h('p.unterzeile', title));
 
   // Warnung bei gesperrter Lok und offene Mängel vor der Übernahme
   if (!original && kind === 'uebernahme' && lok.status !== 'einsatzbereit') {
@@ -104,7 +105,7 @@ export async function entryFormView(kind, lokId, original = null) {
       if (prev?.note) note.value = prev.note;
       const noteWrap = h('div', { hidden: prev?.ok !== false }, note);
       const c = choice(
-        [{ value: true, label: '✓ In Ordnung', cls: 'ja' }, { value: false, label: '✗ Nicht in Ordnung', cls: 'nein' }],
+        [{ value: true, label: 'In Ordnung', icon: 'check', cls: 'ja' }, { value: false, label: 'Nicht in Ordnung', icon: 'x', cls: 'nein' }],
         { cols: 2, name: item.label, value: prev ? prev.ok : null, onChange: (v) => { noteWrap.hidden = v !== false; if (v === false) note.focus(); } },
       );
       const box = h('div.pruefpunkt', h('div.name', item.label), c, noteWrap);
@@ -179,7 +180,7 @@ function successView(kind, lok, res, checklistNotOk) {
   const entry = res.antwort?.eintrag;
   page({ title: 'Gespeichert', back: '#/start' },
     h('div.erfolg',
-      h(`div.haken${onDevice ? '.geraet' : ''}`, { 'aria-hidden': 'true' }, onDevice ? '⏳' : '✓'),
+      h(`div.haken${onDevice ? '.geraet' : ''}`, icon(onDevice ? 'hourglass' : 'check', { size: 40 })),
       h('h1', onDevice ? 'Auf dem Gerät gespeichert' : `${KIND_LABEL[kind]} gespeichert`),
       res.abgemeldet ? h('p', 'Du wurdest wegen längerer Pause automatisch abgemeldet. Der Eintrag ist auf dem Gerät gespeichert und wird nach der Anmeldung gesendet.') : null,
       res.abgemeldet ? null : h('p', onDevice
@@ -188,7 +189,7 @@ function successView(kind, lok, res, checklistNotOk) {
     ),
     hinweisBox(res.antwort?.hinweise),
     res.abgemeldet ? h('div.knoepfe', h('a.knopf', { href: '/' }, 'Jetzt anmelden')) : h('div.knoepfe',
-      checklistNotOk ? h('a.knopf.gefahr', { href: `#/eintrag/maengelmeldung/${lok.id}` }, '⚠️ Jetzt Mangel melden') : null,
+      checklistNotOk ? h('a.knopf.gefahr', { href: `#/eintrag/maengelmeldung/${lok.id}` }, icon('alert', { size: 20 }), 'Jetzt Mangel melden') : null,
       kind === 'uebernahme' ? h('a.knopf.zweit', { href: `#/eintrag/maengelmeldung/${lok.id}` }, 'Weiteren Mangel melden') : null,
       h('a.knopf', { href: '#/start' }, 'Zur Startseite'),
     ),
@@ -221,8 +222,8 @@ export async function workshopView() {
           h('span.leise.klein', ` · ${formatDate(d.recorded_at)} · ${d.author_name}`),
         ),
         h('div', badge(d.defect.urgency, URGENCY[d.defect.urgency].label), h('br'), badge(d.aktueller_status, DEFECT_STATUS_LABEL[d.aktueller_status])),
-        h('span.pfeil', { 'aria-hidden': 'true' }, '›'),
-      )))) : h('p', 'Keine offenen Mängel. 👍'),
+        h('span.pfeil', icon('chevron', { size: 20 })),
+      )))) : h('div.meldung.ok', 'Keine offenen Mängel.'),
     );
   } catch (e) {
     mount(main, errorBox(e));
@@ -243,8 +244,8 @@ export async function acknowledgeView(defectId) {
   const current = data.quittungen.at(-1)?.defect_status ?? 'offen';
   const err = h('div');
   const status = choice([
-    { value: 'in_arbeit', label: '🔧 In Arbeit', sub: 'Wird gerade bearbeitet' },
-    { value: 'behoben', label: '✓ Behoben', sub: 'Mangel ist beseitigt', cls: 'ja' },
+    { value: 'in_arbeit', label: 'In Arbeit', icon: 'wrench', sub: 'Wird gerade bearbeitet' },
+    { value: 'behoben', label: 'Behoben', icon: 'check', sub: 'Mangel ist beseitigt', cls: 'ja' },
   ], { cols: 2, name: 'Status', value: null });
   const werkstattLoc = locations.find((l) => l.kind === 'werkstatt' && l.active);
   const loc = locationSelect(locations, state.me.location_id ?? werkstattLoc?.id ?? d.location_id);
@@ -269,7 +270,7 @@ export async function acknowledgeView(defectId) {
       released = true;
     }
     page({ title: 'Gespeichert', back: '#/werkstatt' },
-      h('div.erfolg', h(`div.haken${res.gespeichert === 'geraet' ? '.geraet' : ''}`, '✓'), h('h1', res.gespeichert === 'geraet' ? 'Auf dem Gerät gespeichert' : 'Quittung gespeichert'),
+      h('div.erfolg', h(`div.haken${res.gespeichert === 'geraet' ? '.geraet' : ''}`, icon(res.gespeichert === 'geraet' ? 'hourglass' : 'check', { size: 40 })), h('h1', res.gespeichert === 'geraet' ? 'Auf dem Gerät gespeichert' : 'Quittung gespeichert'),
         released ? h('p', `Lok ${d.locomotive_number} ist wieder einsatzbereit.`) : null),
       h('div.knoepfe', h('a.knopf', { href: '#/werkstatt' }, 'Zurück zu den offenen Mängeln')),
     );

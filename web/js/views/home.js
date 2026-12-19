@@ -2,13 +2,14 @@
 import { get } from '../api.js';
 import { KIND_LABEL, STATUS_LABEL, COUNTER_LABEL, CATEGORY_LABEL, URGENCY, DEFECT_STATUS_LABEL, formatDate, formatNumber, h, mount } from '../dom.js';
 import { cached, loadOverview, state } from '../store.js';
+import { icon } from '../icons.js';
 import { badge, errorBox, go, loading, page } from '../ui.js';
 
 export const ACTIONS = {
-  uebernahme: { label: 'Lok übernehmen', icon: '🚆' },
-  maengelmeldung: { label: 'Mangel melden', icon: '⚠️' },
-  uebergabe: { label: 'Lok übergeben', icon: '🤝' },
-  abstellung: { label: 'Lok abstellen', icon: '🅿️' },
+  uebernahme: { label: 'Lok übernehmen', icon: 'train' },
+  maengelmeldung: { label: 'Mangel melden', icon: 'alert' },
+  uebergabe: { label: 'Lok übergeben', icon: 'handover' },
+  abstellung: { label: 'Lok abstellen', icon: 'parking' },
 };
 
 const MAY = {
@@ -19,8 +20,10 @@ const MAY = {
 };
 export const mayCreate = (kind) => MAY[state.me?.role]?.includes(kind) ?? false;
 
-function tile(hash, icon, label, cls = '') {
-  return h(`a.kachel${cls ? `.${cls}` : ''}`, { href: hash }, h('span.icon', { 'aria-hidden': 'true' }, icon), label);
+function tile(hash, iconName, label, cls = '', extra = null) {
+  return h(`a.kachel${cls ? `.${cls}` : ''}`, { href: hash },
+    h('span.symbol', icon(iconName)),
+    h('span', label, extra ? h('span.zusatz', extra) : null));
 }
 
 export async function homeView() {
@@ -44,25 +47,27 @@ export async function homeView() {
     if (mine) {
       blocks.push(
         h('div.karte',
-          h('p.leise', 'Du hast übernommen:'),
-          h('h2', `Lok ${mine.number}`),
-          h('p.leise.klein', `${formatDate(mine.last_at)}${mine.last_location ? ` in ${mine.last_location}` : ''}`),
+          h('p.leise.klein', 'Deine Lok'),
+          h('div.lok-gross', `Lok ${mine.number}`),
+          h('p.leise.klein', `Übernommen ${formatDate(mine.last_at)}${mine.last_location ? ` · ${mine.last_location}` : ''}`),
           h('div.knoepfe',
-            h('a.knopf', { href: `#/eintrag/uebergabe/${mine.id}` }, '🤝 Lok übergeben'),
-            h('a.knopf.zweit', { href: `#/eintrag/abstellung/${mine.id}` }, '🅿️ Lok abstellen'),
-            h('a.knopf.zweit', { href: `#/eintrag/maengelmeldung/${mine.id}` }, '⚠️ Mangel melden'),
+            h('a.knopf', { href: `#/eintrag/uebergabe/${mine.id}` }, icon('handover', { size: 20 }), 'Lok übergeben'),
+            h('div.knoepfe.zwei.eng',
+              h('a.knopf.zweit', { href: `#/eintrag/abstellung/${mine.id}` }, icon('parking', { size: 20 }), 'Abstellen'),
+              h('a.knopf.zweit', { href: `#/eintrag/maengelmeldung/${mine.id}` }, icon('alert', { size: 20 }), 'Mangel'),
+            ),
           ),
         ),
       );
     }
     blocks.push(
       h('nav.kacheln', { 'aria-label': 'Aufgaben' },
-        tile('#/waehlen/uebernahme', '🚆', 'Lok übernehmen', mine ? '' : 'haupt'),
-        tile('#/waehlen/maengelmeldung', '⚠️', 'Mangel melden'),
-        tile('#/waehlen/uebergabe', '🤝', 'Lok übergeben'),
-        tile('#/waehlen/abstellung', '🅿️', 'Lok abstellen'),
-        tile('#/loks', '📋', 'Alle Loks'),
-        tile('#/meine', '🕑', 'Meine Einträge'),
+        tile('#/waehlen/uebernahme', 'train', 'Lok übernehmen', mine ? '' : 'haupt', mine ? null : 'Lok auswählen oder QR-Code scannen'),
+        tile('#/waehlen/maengelmeldung', 'alert', 'Mangel melden', 'warn'),
+        tile('#/waehlen/uebergabe', 'handover', 'Lok übergeben'),
+        tile('#/waehlen/abstellung', 'parking', 'Lok abstellen'),
+        tile('#/loks', 'list', 'Alle Loks'),
+        tile('#/meine', 'clock', 'Meine Einträge'),
       ),
     );
   } else if (me.role === 'werkstatt') {
@@ -71,11 +76,10 @@ export async function homeView() {
     const blocking = open.filter((d) => d.defect?.urgency === 'sperrend').length;
     blocks.push(
       h('nav.kacheln', { 'aria-label': 'Aufgaben' },
-        h('a.kachel.haupt', { href: '#/werkstatt' }, h('span.icon', '🔧'),
-          `Offene Mängel: ${open.length}`, blocking ? h('span.klein', `davon ${blocking} sperrend`) : null),
-        tile('#/waehlen/maengelmeldung', '⚠️', 'Mangel melden'),
-        tile('#/waehlen/abstellung', '🅿️', 'Lok abstellen'),
-        tile('#/loks', '📋', 'Alle Loks'),
+        tile('#/werkstatt', 'wrench', `Offene Mängel: ${open.length}`, 'haupt', blocking ? `davon ${blocking} sperrend` : 'Nach Dringlichkeit sortiert'),
+        tile('#/waehlen/maengelmeldung', 'alert', 'Mangel melden', 'warn'),
+        tile('#/waehlen/abstellung', 'parking', 'Lok abstellen'),
+        tile('#/loks', 'list', 'Alle Loks'),
       ),
     );
   } else if (me.role === 'disposition') {
@@ -84,12 +88,12 @@ export async function homeView() {
   } else if (me.role === 'admin') {
     blocks.push(
       h('nav.kacheln', { 'aria-label': 'Verwaltung' },
-        tile('#/verwaltung/nutzer', '👥', 'Nutzer'),
-        tile('#/verwaltung/loks', '🚆', 'Loks'),
-        tile('#/verwaltung/baureihen', '🗂️', 'Baureihen'),
-        tile('#/verwaltung/standorte', '📍', 'Standorte'),
-        tile('#/verwaltung/protokoll', '🧾', 'Protokoll'),
-        tile('#/loks', '📋', 'Lok-Übersicht'),
+        tile('#/verwaltung/nutzer', 'users', 'Nutzer'),
+        tile('#/verwaltung/loks', 'train', 'Loks'),
+        tile('#/verwaltung/baureihen', 'layers', 'Baureihen'),
+        tile('#/verwaltung/standorte', 'pin', 'Standorte'),
+        tile('#/verwaltung/protokoll', 'shield', 'Protokoll'),
+        tile('#/loks', 'list', 'Lok-Übersicht'),
       ),
     );
   }
@@ -105,9 +109,11 @@ function lokList(locos, hrefFor) {
         h('strong', `Lok ${l.number}`),
         h('span.leise.klein', [l.class_code, l.last_kind ? ` · ${KIND_LABEL[l.last_kind]} ${formatDate(l.last_at)}` : ''].join('')),
       ),
-      l.open_defects ? badge('offen', l.open_defects === 1 ? '1 Mangel' : `${l.open_defects} Mängel`) : null,
-      badge(l.status, STATUS_LABEL[l.status]),
-      h('span.pfeil', { 'aria-hidden': 'true' }, '›'),
+      h('div.rechts',
+        badge(l.status, STATUS_LABEL[l.status]),
+        l.open_defects ? badge('offen', l.open_defects === 1 ? '1 Mangel' : `${l.open_defects} Mängel`) : null,
+      ),
+      h('span.pfeil', icon('chevron', { size: 20 })),
     )),
   ));
 }
@@ -126,7 +132,7 @@ function searchableList(overview, hrefFor, autofocus) {
   input.addEventListener('input', render);
   render();
   if (autofocus) setTimeout(() => input.focus(), 0);
-  return [input, h('div', out)];
+  return [h('div.suche', icon('search', { size: 20 }), input), h('div', out)];
 }
 
 /** Lok für eine Aktion auswählen. */
@@ -147,7 +153,8 @@ export async function chooseLokView(kind) {
     return mx - my || x.number.localeCompare(y.number, 'de', { numeric: true });
   });
   mount(main,
-    h('h1', `${a.label}: Welche Lok?`),
+    h('h1', 'Welche Lok?'),
+    h('p.unterzeile', a.label),
     ...searchableList(sorted, (l) => `#/eintrag/${kind}/${l.id}`, true),
   );
 }
@@ -198,8 +205,9 @@ export async function lokDetailView(id) {
     const actions = Object.entries(ACTIONS).filter(([k]) => mayCreate(k));
     mount(main,
       h('h1', `Lok ${l.number}`),
-      h('p', badge(l.status, STATUS_LABEL[l.status]), ' ', h('span.leise', `${l.class_code} · ${l.class_name}`)),
-      actions.length ? h('div.knoepfe.zwei', actions.map(([k, a]) => h('a.knopf.zweit', { href: `#/eintrag/${k}/${l.id}` }, `${a.icon} ${a.label.replace('Lok ', '')}`))) : null,
+      h('p.unterzeile', `${l.class_code} · ${l.class_name}`),
+      h('p', badge(l.status, STATUS_LABEL[l.status])),
+      actions.length ? h('div.knoepfe.zwei', actions.map(([k, a]) => h('a.knopf.zweit', { href: `#/eintrag/${k}/${l.id}` }, icon(a.icon, { size: 20 }), a.label.replace('Lok ', '').replace(/^./, (c) => c.toUpperCase())))) : null,
       h('h2', `Offene Mängel (${open.length})`),
       open.length
         ? h('ul.verlauf', open.map((d) => {

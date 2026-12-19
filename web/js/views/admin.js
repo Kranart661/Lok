@@ -3,6 +3,7 @@ import { ApiError, get, patch, post } from '../api.js';
 import { COUNTER_LABEL, ROLE_LABEL, STATUS_LABEL, actionLabel, add, formatDate, h, mount } from '../dom.js';
 import { loadLocations, state } from '../store.js';
 import { actionButton, badge, choice, errorBox, field, go, loading, page } from '../ui.js';
+import { icon } from '../icons.js';
 
 const TABS = [
   ['nutzer', 'Nutzer'],
@@ -28,7 +29,7 @@ function linkBox(title, link, hours) {
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(link);
-      copy.textContent = 'Kopiert ✓';
+      copy.textContent = 'Kopiert';
     } catch {
       input.select();
       copy.textContent = 'Markiert, bitte kopieren';
@@ -80,8 +81,8 @@ export async function usersView() {
   status.addEventListener('change', load);
   add(main, 
     h('h1', 'Nutzer'),
-    h('a.knopf.inline', { href: '#/verwaltung/nutzer/neu' }, '+ Neuer Nutzer'),
-    h('div.knoepfe', q, h('div.knoepfe.zwei', role, status)),
+    h('a.knopf.inline', { href: '#/verwaltung/nutzer/neu' }, icon('plus', { size: 20 }), 'Neuer Nutzer'),
+    h('div.filter', q, role, status),
     out,
   );
   load();
@@ -253,7 +254,7 @@ export async function classesView() {
       h('td', h('a.knopf.zweit.inline', { href: `#/verwaltung/baureihen/${c.id}` }, 'Bearbeiten')),
     ))));
   };
-  add(main, h('h1', 'Baureihen'), h('a.knopf.inline', { href: '#/verwaltung/baureihen/neu' }, '+ Neue Baureihe'), err, list);
+  add(main, h('h1', 'Baureihen'), h('a.knopf.inline', { href: '#/verwaltung/baureihen/neu' }, icon('plus', { size: 20 }), 'Neue Baureihe'), err, list);
   render().catch((e) => mount(list, errorBox(e)));
 }
 
@@ -277,7 +278,7 @@ export async function classEditView(id) {
   const items = [];
   const addItem = (item) => {
     const input = h('input', { value: item?.label ?? '', placeholder: 'z. B. PZB geprüft' });
-    const row = h('div.einheit', input, h('button.knopf.zweit.inline', { type: 'button', 'aria-label': 'Prüfpunkt entfernen', onclick: () => { row.remove(); items.splice(items.indexOf(entry), 1); } }, '✕'));
+    const row = h('div.einheit', input, h('button.knopf.zweit.inline', { type: 'button', 'aria-label': 'Prüfpunkt entfernen', onclick: () => { row.remove(); items.splice(items.indexOf(entry), 1); } }, icon('x', { size: 20 })));
     const entry = { input, key: item?.key };
     items.push(entry);
     itemsBox.append(row);
@@ -306,7 +307,7 @@ export async function classEditView(id) {
     h('div.label', 'Zählerstände bei Übernahme und Übergabe'), counters.map((c) => c.el),
     h('div.label', 'Prüfpunkte vor Fahrtantritt', h('span.hilfe', 'Jeder Punkt muss bei der Übernahme einzeln bestätigt werden.')),
     itemsBox,
-    h('button.knopf.zweit.inline', { type: 'button', onclick: () => addItem() }, '+ Prüfpunkt'),
+    h('button.knopf.zweit.inline', { type: 'button', onclick: () => addItem() }, icon('plus', { size: 20 }), 'Prüfpunkt'),
     err, h('div.knoepfe', save),
   );
 }
@@ -354,7 +355,7 @@ export async function locosView() {
     await render();
   }, { errorSlot: err });
   add(main, h('h1', 'Loks'),
-    h('p', h('a.knopf.zweit.inline', { href: '#/verwaltung/qr' }, '🖨️ QR-Codes für den Führerstand drucken')),
+    h('p', h('a.knopf.zweit.inline', { href: '#/verwaltung/qr' }, icon('printer', { size: 20 }), 'QR-Codes für den Führerstand drucken')),
     h('div.karte', field('Loknummer', number), field('Baureihe', cls), field('Heimatstandort', home), h('div.knoepfe', addBtn)),
     err, list);
   render().catch((e) => mount(list, errorBox(e)));
@@ -396,7 +397,7 @@ export async function qrSheetView() {
       h('div.nicht-drucken',
         h('h1', 'QR-Codes für den Führerstand'),
         h('p', 'Ausdrucken, ausschneiden und gut sichtbar im Führerstand anbringen. Wer den Code mit der Handykamera scannt, landet direkt bei dieser Lok.'),
-        h('button.knopf.inline', { type: 'button', onclick: () => window.print() }, '🖨️ Drucken'),
+        h('button.knopf.inline', { type: 'button', onclick: () => window.print() }, icon('printer', { size: 20 }), 'Drucken'),
       ),
       h('div.qr-bogen', codes.map((c) => h('figure.qr-karte',
         h('img', { src: c.qr, alt: `QR-Code Lok ${c.number}` }),
