@@ -1,7 +1,7 @@
 // Mein Konto: Anzeige, Passwort ändern, Abmelden; Warteschlange nicht gesendeter Einträge.
 import { post } from '../api.js';
 import { ROLE_LABEL, formatDate, h, mount } from '../dom.js';
-import { clearLocalData, prefs, queue, removeFromQueue, setPrefs, state, syncQueue } from '../store.js';
+import { clearLocalData, myQueue, prefs, queue, removeFromQueue, setPrefs, state, syncQueue } from '../store.js';
 import { actionButton, choice, field, go, page } from '../ui.js';
 import { logout } from './login.js';
 
@@ -19,7 +19,7 @@ export function settingsView() {
     { value: 1.3, label: 'Sehr groß' },
   ], { value: p.fontScale, cols: 1, name: 'Schriftgröße', onChange: (v) => setPrefs({ fontScale: v }) });
 
-  const waiting = queue().length;
+  const waiting = myQueue().length;
   const logoutBtn = actionButton('Abmelden', async () => {
     if (waiting && !window.confirm(`${waiting} Eintrag/Einträge sind noch nicht gesendet. Sie bleiben auf diesem Gerät und werden nach der nächsten Anmeldung gesendet. Trotzdem abmelden?`)) return;
     clearLocalData();
@@ -66,7 +66,8 @@ export function changePasswordView() {
 export function queueView() {
   const main = page({ title: 'Nicht gesendet' });
   const render = () => {
-    const q = queue();
+    const q = myQueue();
+    const others = queue().length - q.length;
     mount(main,
       h('h1', 'Nicht gesendete Einträge'),
       q.length ? null : h('p', 'Alle Einträge sind gesendet. 👍'),
@@ -81,6 +82,7 @@ export function queueView() {
             } }, 'Verwerfen')]
           : h('p', 'Wartet auf Verbindung.'),
       ))),
+      others ? h('p.leise.klein', `Auf diesem Gerät warten außerdem ${others} Einträge anderer Personen. Sie werden gesendet, sobald sich diese Person hier anmeldet.`) : null,
       q.some((x) => !x.error) ? actionButton('Jetzt senden', async () => { await syncQueue(); render(); }) : null,
       h('a.knopf.zweit', { href: '#/start' }, 'Zur Startseite'),
     );

@@ -37,6 +37,11 @@ function append(el, children) {
   }
 }
 
+/** Hängt Kinder an (Listen werden aufgelöst, leere Werte übersprungen). */
+export function add(el, ...children) {
+  append(el, children);
+}
+
 /** Ersetzt den Inhalt eines Elements. */
 export function mount(el, ...children) {
   el.replaceChildren();
@@ -112,3 +117,32 @@ export const URGENCY = {
 };
 
 export const DEFECT_STATUS_LABEL = { offen: 'Offen', in_arbeit: 'In Arbeit', behoben: 'Behoben' };
+
+/** Protokoll-Aktionen in Alltagssprache. */
+export const ACTION_LABEL = {
+  'login.erfolg': 'Angemeldet',
+  'login.fehlgeschlagen': 'Anmeldung fehlgeschlagen',
+  'login.code_falsch': 'Falscher Code eingegeben',
+  'login.gesperrt': 'Anmeldeversuch während Sperre',
+  logout: 'Abgemeldet',
+  'nutzer.angelegt': 'Nutzer angelegt',
+  'nutzer.geaendert': 'Nutzer geändert',
+  'nutzer.deaktiviert': 'Nutzer deaktiviert',
+  'nutzer.reaktiviert': 'Nutzer wieder aktiviert',
+  'nutzer.einladung_angenommen': 'Einladung angenommen',
+  'nutzer.passwort_geaendert': 'Passwort geändert',
+  'nutzer.passwort_zurueckgesetzt': 'Neues Passwort gesetzt',
+  'nutzer.passwort_reset_ausgeloest': 'Passwort zurückgesetzt (Link erstellt)',
+  'nutzer.authenticator_eingerichtet': 'Authenticator eingerichtet',
+  'nutzer.authenticator_zurueckgesetzt': 'Authenticator zurückgesetzt',
+  'nutzer.entsperrt': 'Sperre aufgehoben',
+  'eintrag.erstellt': 'Eintrag gespeichert',
+  'lok.angelegt': 'Lok angelegt',
+  'lok.geaendert': 'Lok geändert',
+  'lok.gesperrt_durch_mangel': 'Lok wegen Mangel gesperrt',
+  'baureihe.angelegt': 'Baureihe angelegt',
+  'baureihe.geaendert': 'Baureihe geändert',
+  'standort.angelegt': 'Standort angelegt',
+  'standort.geaendert': 'Standort geändert',
+};
+export const actionLabel = (a) => ACTION_LABEL[a] ?? a;

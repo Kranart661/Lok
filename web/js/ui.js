@@ -1,7 +1,7 @@
 // Gemeinsame Bausteine der Oberfläche: Rahmen mit Kopfzeile, Meldungen, Knöpfe.
 import { ApiError, OfflineError } from './api.js';
 import { $, h, mount } from './dom.js';
-import { queue, state, subscribe, syncQueue } from './store.js';
+import { myQueue, state, subscribe, syncQueue } from './store.js';
 
 export const go = (hash) => {
   if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
@@ -37,7 +37,7 @@ export function page({ title, back = '#/start', wide = false }, ...content) {
 function netzLeiste() {
   const box = h('div', { role: 'status', 'aria-live': 'polite' });
   const render = () => {
-    const q = queue();
+    const q = myQueue();
     const waiting = q.filter((x) => !x.error).length;
     const failed = q.filter((x) => x.error).length;
     if (failed) {

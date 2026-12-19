@@ -181,12 +181,13 @@ function successView(kind, lok, res, checklistNotOk) {
     h('div.erfolg',
       h(`div.haken${onDevice ? '.geraet' : ''}`, { 'aria-hidden': 'true' }, onDevice ? '⏳' : '✓'),
       h('h1', onDevice ? 'Auf dem Gerät gespeichert' : `${KIND_LABEL[kind]} gespeichert`),
-      h('p', onDevice
+      res.abgemeldet ? h('p', 'Du wurdest wegen längerer Pause automatisch abgemeldet. Der Eintrag ist auf dem Gerät gespeichert und wird nach der Anmeldung gesendet.') : null,
+      res.abgemeldet ? null : h('p', onDevice
         ? 'Gerade kein Netz. Der Eintrag wird automatisch gesendet, sobald wieder Verbindung besteht. Die App kann dafür offen bleiben oder später wieder geöffnet werden.'
         : `Lok ${lok.number} · ${formatDate(entry?.recorded_at)}`),
     ),
     hinweisBox(res.antwort?.hinweise),
-    h('div.knoepfe',
+    res.abgemeldet ? h('div.knoepfe', h('a.knopf', { href: '/' }, 'Jetzt anmelden')) : h('div.knoepfe',
       checklistNotOk ? h('a.knopf.gefahr', { href: `#/eintrag/maengelmeldung/${lok.id}` }, '⚠️ Jetzt Mangel melden') : null,
       kind === 'uebernahme' ? h('a.knopf.zweit', { href: `#/eintrag/maengelmeldung/${lok.id}` }, 'Weiteren Mangel melden') : null,
       h('a.knopf', { href: '#/start' }, 'Zur Startseite'),

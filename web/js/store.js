@@ -98,12 +98,17 @@ export function removeFromQueue(clientEntryId) {
 export async function submitEntry(body, label) {
   const full = { ...body, clientEntryId: body.clientEntryId ?? crypto.randomUUID(), reportedAt: new Date().toISOString() };
   try {
-    const antwort = await post('/api/entries', full);
+    const antwort = await post('/api/entries', full, { quiet401: true });
     return { gespeichert: 'server', antwort };
   } catch (err) {
     if (err instanceof OfflineError) {
-      saveQueue([...queue(), { body: full, label, savedAt: new Date().toISOString(), error: null }]);
+      saveQueue([...queue(), { body: full, label, userId: state.me?.id, userName: state.me?.name, savedAt: new Date().toISOString(), error: null }]);
       return { gespeichert: 'geraet' };
+    }
+    // Sitzung abgelaufen, während das Formular offen war: nichts verlieren, nach der Anmeldung senden
+    if (err instanceof ApiError && err.status === 401) {
+      saveQueue([...queue(), { body: full, label, userId: state.me?.id, userName: state.me?.name, savedAt: new Date().toISOString(), error: null }]);
+      return { gespeichert: 'geraet', abgemeldet: true };
     }
     throw err;
   }
@@ -116,7 +121,8 @@ export async function syncQueue() {
   syncing = true;
   try {
     for (const item of queue()) {
-      if (item.error) continue;
+      // Nur eigene Einträge senden: auf geteilten Geräten darf nie ein Eintrag unter fremdem Namen landen
+      if (item.error || item.userId !== state.me.id) continue;
       try {
         await post('/api/entries', item.body, { quiet401: true });
         removeFromQueue(item.body.clientEntryId);
@@ -145,8 +151,11 @@ window.addEventListener('offline', () => {
   state.online = false;
   notify();
 });
+/** Einträge des angemeldeten Nutzers, die noch warten. */
+export const myQueue = () => queue().filter((q) => q.userId === state.me?.id);
+
 setInterval(() => {
-  if (queue().some((q) => !q.error)) syncQueue();
+  if (myQueue().some((q) => !q.error)) syncQueue();
 }, 30_000);
 
 // ---- Abmelden ---------------------------------------------------------------

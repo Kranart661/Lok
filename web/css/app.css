@@ -364,3 +364,22 @@ input[type='search'] + div { margin-top: .8rem; }
 
 .pruefpunkt[data-fehlt] .name { color: var(--danger); }
 .pruefpunkt[data-fehlt] .name::after { content: ' – bitte auswählen'; font-weight: 400; }
+
+/* QR-Druckbogen */
+.qr-bogen { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.qr-karte { margin: 0; padding: 1rem; background: #fff; color: #000; border: 2px dashed #999; border-radius: 8px; text-align: center; break-inside: avoid; }
+.qr-karte img { width: 100%; max-width: 220px; height: auto; }
+
+@media print {
+  .kopf, .netz, .nicht-drucken { display: none !important; }
+  body { background: #fff; }
+  main, main.breit { max-width: none; padding: 0; }
+  .qr-bogen { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Tabellen auf dem Handy seitlich scrollbar statt die Seite zu verbreitern */
+@media (max-width: 700px) {
+  .tabelle { display: block; overflow-x: auto; }
+  .tabelle td { white-space: nowrap; }
+}
+.tabelle select { min-width: 11rem; }

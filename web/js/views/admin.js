@@ -1,6 +1,6 @@
 // Verwaltung: Nutzer, Loks, Baureihen, Standorte, Protokoll. Nur für Admins.
 import { ApiError, get, patch, post } from '../api.js';
-import { COUNTER_LABEL, ROLE_LABEL, STATUS_LABEL, formatDate, h, mount } from '../dom.js';
+import { COUNTER_LABEL, ROLE_LABEL, STATUS_LABEL, actionLabel, add, formatDate, h, mount } from '../dom.js';
 import { loadLocations, state } from '../store.js';
 import { actionButton, badge, choice, errorBox, field, go, loading, page } from '../ui.js';
 
@@ -78,7 +78,7 @@ export async function usersView() {
   q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 250); });
   role.addEventListener('change', load);
   status.addEventListener('change', load);
-  main.append(
+  add(main, 
     h('h1', 'Nutzer'),
     h('a.knopf.inline', { href: '#/verwaltung/nutzer/neu' }, '+ Neuer Nutzer'),
     h('div.knoepfe', q, h('div.knoepfe.zwei', role, status)),
@@ -132,12 +132,12 @@ export async function userNewView() {
       ),
     );
   }, { errorSlot: err });
-  main.append(h('h1', 'Neuer Nutzer'), form.fields, err, h('div.knoepfe', save));
+  add(main, h('h1', 'Neuer Nutzer'), form.fields, err, h('div.knoepfe', save));
 }
 
 export async function userDetailView(id) {
   const main = adminPage('nutzer', 'Nutzer');
-  main.append(loading());
+  add(main, loading());
   let user, locations, audit;
   try {
     [user, locations, audit] = await Promise.all([
@@ -195,7 +195,7 @@ export async function userDetailView(id) {
   }
 
   main.lastChild.remove();
-  main.append(
+  add(main, 
     h('h1', user.name),
     h('p', badge(user.status, STATUS_USER[user.status]), ' ', locked ? badge('gesperrt', 'Gesperrt nach Fehlversuchen') : null, ' ',
       h('span.leise', user.totp_enabled ? 'Authenticator eingerichtet' : 'Authenticator noch nicht eingerichtet')),
@@ -206,7 +206,7 @@ export async function userDetailView(id) {
     h('h2', 'Aktionen'),
     h('div.knoepfe', actions),
     h('h2', 'Verlauf'),
-    h('table.tabelle', h('tbody', audit.eintraege.map((a) => h('tr', h('td', formatDate(a.recorded_at)), h('td', a.action), h('td', a.actor_name ?? '–'))))),
+    h('table.tabelle', h('tbody', audit.eintraege.map((a) => h('tr', h('td', formatDate(a.recorded_at)), h('td', actionLabel(a.action)), h('td', a.actor_name ?? '–'))))),
   );
 }
 
@@ -230,13 +230,13 @@ export async function locationsView() {
       h('td', actionButton(l.active ? 'Ausblenden' : 'Einblenden', async () => { await patch(`/api/locations/${l.id}`, { active: !l.active }); await render(); }, { cls: 'zweit', errorSlot: err })),
     ))));
   };
-  const add = actionButton('Standort hinzufügen', async () => {
+  const addBtn = actionButton('Standort hinzufügen', async () => {
     if (!name.value.trim()) throw new Error('Bitte einen Namen eingeben.');
     await post('/api/locations', { name: name.value.trim(), kind: kind.value });
     name.value = '';
     await render();
   }, { errorSlot: err });
-  main.append(h('h1', 'Standorte'), h('div.karte', field('Name', name), field('Art', kind), h('div.knoepfe', add)), err, list);
+  add(main, h('h1', 'Standorte'), h('div.karte', field('Name', name), field('Art', kind), h('div.knoepfe', addBtn)), err, list);
   render().catch((e) => mount(list, errorBox(e)));
 }
 
@@ -253,7 +253,7 @@ export async function classesView() {
       h('td', h('a.knopf.zweit.inline', { href: `#/verwaltung/baureihen/${c.id}` }, 'Bearbeiten')),
     ))));
   };
-  main.append(h('h1', 'Baureihen'), h('a.knopf.inline', { href: '#/verwaltung/baureihen/neu' }, '+ Neue Baureihe'), err, list);
+  add(main, h('h1', 'Baureihen'), h('a.knopf.inline', { href: '#/verwaltung/baureihen/neu' }, '+ Neue Baureihe'), err, list);
   render().catch((e) => mount(list, errorBox(e)));
 }
 
@@ -300,7 +300,7 @@ export async function classEditView(id) {
     go('#/verwaltung/baureihen');
   }, { errorSlot: err });
 
-  main.append(
+  add(main, 
     h('h1', cls ? `Baureihe ${cls.code}` : 'Neue Baureihe'),
     field('Baureihe', code), field('Bezeichnung', name),
     h('div.label', 'Zählerstände bei Übernahme und Übergabe'), counters.map((c) => c.el),
@@ -346,15 +346,16 @@ export async function locosView() {
       );
     })));
   };
-  const add = actionButton('Lok hinzufügen', async () => {
+  const addBtn = actionButton('Lok hinzufügen', async () => {
     if (!number.value.trim()) throw new Error('Bitte die Loknummer eintragen.');
     if (!cls.value) throw new Error('Bitte zuerst eine Baureihe anlegen.');
     await post('/api/locomotives', { number: number.value.trim(), classId: cls.value, homeLocationId: home.value || null });
     number.value = '';
     await render();
   }, { errorSlot: err });
-  main.append(h('h1', 'Loks'),
-    h('div.karte', field('Loknummer', number), field('Baureihe', cls), field('Heimatstandort', home), h('div.knoepfe', add)),
+  add(main, h('h1', 'Loks'),
+    h('p', h('a.knopf.zweit.inline', { href: '#/verwaltung/qr' }, '🖨️ QR-Codes für den Führerstand drucken')),
+    h('div.karte', field('Loknummer', number), field('Baureihe', cls), field('Heimatstandort', home), h('div.knoepfe', addBtn)),
     err, list);
   render().catch((e) => mount(list, errorBox(e)));
 }
@@ -374,14 +375,35 @@ export async function auditView() {
       ok ? null : h('ul', [...r.logbook_entries.probleme.map((p) => h('li', `Übergabebuch Nr. ${p.seq}: ${p.problem}`)), ...r.audit_log.probleme.map((p) => h('li', `Protokoll Nr. ${p.seq}: ${p.problem}`))]),
     ));
   }, { cls: 'zweit', errorSlot: integ });
-  main.append(h('h1', 'Protokoll'), h('p', 'Alle Anmeldungen und Änderungen. Das Protokoll kann nicht geändert oder gelöscht werden.'), check, integ, list);
+  add(main, h('h1', 'Protokoll'), h('p', 'Alle Anmeldungen und Änderungen. Das Protokoll kann nicht geändert oder gelöscht werden.'), check, integ, list);
   try {
     const r = await get('/api/audit?limit=200');
     mount(list, simpleTable(['Zeit', 'Wer', 'Aktion', 'Objekt', 'IP'], r.eintraege.map((a) => h('tr',
-      h('td', formatDate(a.recorded_at)), h('td', a.actor_name ?? '–'), h('td', a.action),
+      h('td', formatDate(a.recorded_at)), h('td', a.actor_name ?? '–'), h('td', actionLabel(a.action)),
       h('td', a.object_type ? `${a.object_type}` : ''), h('td.klein', a.ip ?? ''),
     ))));
   } catch (e) {
     mount(list, errorBox(e));
+  }
+}
+
+/** Druckbogen mit einem QR-Code je Lok. Scannen mit der Handykamera öffnet die Lok direkt. */
+export async function qrSheetView() {
+  const main = page({ title: 'QR-Codes', back: '#/verwaltung/loks', wide: true }, loading());
+  try {
+    const codes = await get('/api/locomotives/qr-codes');
+    mount(main,
+      h('div.nicht-drucken',
+        h('h1', 'QR-Codes für den Führerstand'),
+        h('p', 'Ausdrucken, ausschneiden und gut sichtbar im Führerstand anbringen. Wer den Code mit der Handykamera scannt, landet direkt bei dieser Lok.'),
+        h('button.knopf.inline', { type: 'button', onclick: () => window.print() }, '🖨️ Drucken'),
+      ),
+      h('div.qr-bogen', codes.map((c) => h('figure.qr-karte',
+        h('img', { src: c.qr, alt: `QR-Code Lok ${c.number}` }),
+        h('figcaption', h('strong', `Lok ${c.number}`), h('br'), c.class_code, h('br'), h('span.klein', 'Übergabebuch: scannen zum Öffnen')),
+      ))),
+    );
+  } catch (e) {
+    mount(main, errorBox(e));
   }
 }

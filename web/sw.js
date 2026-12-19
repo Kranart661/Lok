@@ -1,6 +1,6 @@
 // Service Worker: hält die Dateien der App auf dem Gerät, damit sie auch im Funkloch startet.
 // API-Antworten werden hier bewusst NICHT gespeichert (keine personenbezogenen Daten im Cache).
-const VERSION = 'lokbuch-v1';
+const VERSION = 'lokbuch-v2';
 const FILES = [
   '/',
   '/index.html',

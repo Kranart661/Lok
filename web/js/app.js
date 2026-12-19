@@ -7,7 +7,7 @@ import { chooseLokView, homeView, lokDetailView, lokOverviewView, myEntriesView,
 import { acknowledgeView, correctionView, entryFormView, workshopView } from './views/entry.js';
 import { changePasswordView, queueView, settingsView } from './views/settings.js';
 import {
-  auditView, classEditView, classesView, locationsView, locosView, userDetailView, userNewView, usersView,
+  auditView, classEditView, qrSheetView, classesView, locationsView, locosView, userDetailView, userNewView, usersView,
 } from './views/admin.js';
 
 applyPrefs();
@@ -34,6 +34,7 @@ const routes = [
   [/^#\/verwaltung\/baureihen\/(neu|[0-9a-f-]{36})$/, (id) => classEditView(id), 'admin'],
   [/^#\/verwaltung\/standorte$/, () => locationsView(), 'admin'],
   [/^#\/verwaltung\/protokoll$/, () => auditView(), 'admin'],
+  [/^#\/verwaltung\/qr$/, () => qrSheetView(), 'admin'],
 ];
 
 async function render() {
