@@ -1,0 +1,5 @@
+# Domain anpassen. Caddy nutzt TLS 1.2+ und erneuert Zertifikate automatisch.
+lokbuch.example.de {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

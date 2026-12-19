@@ -1,0 +1,10 @@
+[Unit]
+Description=Lok-Übergabebuch: Backup täglich um 02:30 UTC
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

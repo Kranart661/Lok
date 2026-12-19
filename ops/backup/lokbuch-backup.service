@@ -1,0 +1,15 @@
+[Unit]
+Description=Lok-Übergabebuch: tägliches verschlüsseltes Backup
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=lokbuch-backup
+EnvironmentFile=/etc/lokbuch/backup.env
+ExecStart=/opt/lokbuch/ops/backup/backup.sh
+# Härtung
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

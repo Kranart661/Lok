@@ -1,0 +1,8 @@
+{
+  "Rules": [
+    { "ID": "taeglich-3-tage", "Status": "Enabled", "Filter": { "Prefix": "lokbuch/taeglich/" }, "Expiration": { "Days": 4 } },
+    { "ID": "woechentlich-4-wochen", "Status": "Enabled", "Filter": { "Prefix": "lokbuch/woechentlich/" }, "Expiration": { "Days": 29 } },
+    { "ID": "monatlich-12-monate", "Status": "Enabled", "Filter": { "Prefix": "lokbuch/monatlich/" }, "Expiration": { "Days": 366 } },
+    { "ID": "alte-versionen", "Status": "Enabled", "Filter": { "Prefix": "lokbuch/" }, "NoncurrentVersionExpiration": { "NoncurrentDays": 1 } }
+  ]
+}

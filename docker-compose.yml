@@ -1,0 +1,47 @@
+# Beispiel für den Betrieb auf einem Server in Deutschland.
+# Caddy holt automatisch TLS-Zertifikate und erzwingt HTTPS.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser
+    secrets: [pg_superuser]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [intern]
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      TRUST_PROXY_HOPS: 1
+    depends_on: [db]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [intern]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./ops/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [app]
+    networks: [intern]
+
+networks:
+  intern:
+
+volumes:
+  pgdata:
+  caddy_data:
+
+secrets:
+  pg_superuser:
+    file: ./secrets/pg_superuser.txt
