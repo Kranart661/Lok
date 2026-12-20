@@ -1,8 +1,57 @@
-# Lok-Übergabebuch – Backend, Phase 1
+# Lok-Übergabebuch
 
-Digitales Übergabebuch für Triebfahrzeuge. Diese Phase enthält die Grundlagen ohne Oberfläche:
-Anmeldung, Nutzerverwaltung, Stammdaten, Übergabebuch-Einträge, unveränderliches Protokoll und Backups.
-Die Oberfläche (mobile Web-App) und das ausführliche Rollenkonzept folgen in den nächsten Schritten.
+Digitales Übergabebuch für Triebfahrzeuge: Web-App für Handy, Tablet und PC mit Anmeldung,
+Nutzerverwaltung, Stammdaten, Übergabebuch-Einträgen, unveränderlichem Protokoll und Backups.
+
+## Demo auf dem eigenen PC starten
+
+Die Demo läuft mit Beispieldaten im Browser, ohne Datenbank und ohne `npm install`.
+Nötig sind nur [Git](https://git-scm.com/) und [Node.js](https://nodejs.org/) (Version 20 oder neuer).
+
+Einmalig herunterladen:
+
+```
+git clone https://github.com/Kranart661/Lok.git
+cd Lok
+```
+
+Danach jedes Mal, um den neuesten Stand zu holen und die Demo zu starten:
+
+- **Windows:** Doppelklick auf `demo.cmd`
+- **Mac und Linux:** `make demo`
+- **Überall:** `git pull` und dann `npm run demo`
+
+Der Browser öffnet sich mit `http://localhost:8080`. Anmelden mit **L001**, jedes Passwort und
+jeder 6-stellige Code (z. B. 123456) geht. Über die gelbe Leiste oben wechselt man die Rolle.
+Beenden mit Strg+C im Fenster. Die Demo ist nur auf diesem Rechner erreichbar.
+Ist Port 8080 belegt: `PORT=8081 make demo` (Windows: vorher `set PORT=8081`).
+
+## Web-App (Ordner `web/`)
+
+Läuft im Browser und lässt sich wie eine App auf den Startbildschirm legen. Kein Build-Schritt,
+keine fremden Skripte: alles kommt vom eigenen Server (strenge Content-Security-Policy).
+
+| Wer | Was die App bietet |
+|---|---|
+| Lokführer | Startseite mit großen Kacheln: Lok übernehmen, Mangel melden, Lok übergeben, Lok abstellen. Lok per Suche oder QR-Code im Führerstand. Übernahme mit Zählerständen und Prüfpunkten, jeder Punkt einzeln „In Ordnung / Nicht in Ordnung“. Offene Mängel der Lok werden vor der Übernahme angezeigt. Eigene Einträge mit Nachtrag. |
+| Werkstatt | Liste offener Mängel, dringendste zuerst. Quittieren mit „In Arbeit“ oder „Behoben“ und Freigabe der Lok. |
+| Disposition | Übersicht aller Loks mit Status, offenen Mängeln und letztem Eintrag. |
+| Verwaltung | Nutzer anlegen (Einladungslink zum Weitergeben), Rollen, Passwort- und Authenticator-Reset, Sperren aufheben. Loks, Baureihen mit Prüfpunkten, Standorte. QR-Codes zum Ausdrucken. Protokoll und Prüfung des Manipulationsschutzes. |
+
+Bedienung für den Führerstand: Schrift 18 px, Knöpfe mindestens 48 px hoch, hoher Kontrast, Tag- und
+Nachtmodus, Schriftgröße einstellbar, klare Fehlermeldungen direkt am Feld, Bestätigungsseite nach jedem Speichern.
+
+Ohne Netz: Die App startet aus dem Zwischenspeicher, Einträge werden auf dem Gerät gespeichert und
+automatisch gesendet, sobald wieder Verbindung besteht (doppeltes Senden ist ausgeschlossen). Auf geteilten
+Geräten werden Einträge nur unter dem Namen der Person gesendet, die sie erfasst hat. Läuft die Sitzung ab,
+während ein Formular offen ist, geht nichts verloren: Der Eintrag wird nach der Anmeldung gesendet.
+
+Ausprobieren mit Beispieldaten:
+
+```bash
+npm run seed-demo   # legt Loks, Standorte und 5 Demo-Personen an und zeigt deren Authenticator-Schlüssel
+npm run dev         # dann http://localhost:3000 öffnen
+```
 
 ## Technik
 
@@ -29,6 +78,7 @@ Tests brauchen eine leere PostgreSQL-Datenbank (`TEST_DATABASE_URL`, Standard: P
 
 ```bash
 npm test          # 20 Tests: Anmeldung, Nutzerverwaltung, Einträge, Manipulationsschutz
+npm run test:e2e  # 3 Browser-Tests mit Chrome: Übernahme bis Quittung, Funkloch, neuer Nutzer
 npm run typecheck
 ```
 
@@ -131,7 +181,7 @@ In Produktion laufen Migrationen getrennt mit der Owner-Rolle (`npm run migrate`
 `APP_ENCRYPTION_KEY` verschlüsselt die Authenticator-Geheimnisse und muss getrennt von DB und Backups aufbewahrt werden.
 
 ## Offen für die nächsten Schritte
-- Web-App (mobile first, offline-fähig) für Übernahme, Mängelmeldung und Übergabe.
+- Test mit 2 bis 3 Lokführern im echten Betrieb, danach Feinschliff.
 - Rollen- und Rechtekonzept (die Tabelle oben ist vorläufig).
 - E-Mail-Versand der Einladungslinks (bis dahin gibt die Verwaltung den Link weiter).
 - Fotos zu Mängeln (Ablage im Objektspeicher).

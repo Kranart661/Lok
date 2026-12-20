@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import QRCode from 'qrcode';
 import { z } from 'zod';
+import type { Config } from '../config.js';
 import { withTx, type Db } from '../db.js';
 import { audit } from '../lib/audit.js';
 import { conflict, forbidden, notFound } from '../lib/errors.js';
@@ -115,7 +117,20 @@ function crud(
   });
 }
 
-export function masterdataRoutes(app: FastifyInstance, db: Db) {
+export function masterdataRoutes(app: FastifyInstance, db: Db, cfg: Config) {
+  // QR-Codes zum Aufkleben im Führerstand: Scannen öffnet direkt die Seite der Lok.
+  app.get('/api/locomotives/qr-codes', async (req) => {
+    requireRole(req, 'admin');
+    const { rows } = await db.query(
+      `SELECT l.id, l.number, c.code AS class_code FROM locomotives l JOIN loco_classes c ON c.id = l.class_id
+        WHERE l.active ORDER BY l.number`,
+    );
+    return Promise.all(rows.map(async (l) => {
+      const url = `${cfg.APP_ORIGIN}/#/lok/${l.id}`;
+      return { ...l, url, qr: await QRCode.toDataURL(url, { errorCorrectionLevel: 'Q', margin: 2, width: 320 }) };
+    }));
+  });
+
   crud(app, db, {
     path: '/api/locations',
     table: 'locations',

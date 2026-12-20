@@ -6,6 +6,7 @@ RUN npm ci --omit=dev --ignore-scripts=false && npm cache clean --force && npm i
 COPY src ./src
 COPY db ./db
 COPY scripts ./scripts
+COPY web ./web
 USER node
 EXPOSE 3000
 CMD ["tsx", "src/server.ts"]

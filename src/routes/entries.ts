@@ -104,15 +104,15 @@ export function entryRoutes(app: FastifyInstance, db: Db) {
       const template: { key: string; label: string }[] = loco.checklist;
       const byKey = new Map(b.checklist.map((i) => [i.key, i]));
       for (const i of b.checklist) {
-        if (!template.some((t) => t.key === i.key)) problems.push(`Checklistenpunkt „${i.key}“ gibt es bei dieser Baureihe nicht.`);
+        if (!template.some((t) => t.key === i.key)) problems.push(`Prüfpunkt „${i.key}“ gibt es bei dieser Baureihe nicht.`);
       }
       if (b.kind === 'uebernahme') {
-        for (const t of template) if (!byKey.has(t.key)) problems.push(`Checkliste: „${t.label}“ fehlt.`);
+        for (const t of template) if (!byKey.has(t.key)) problems.push(`Prüfung: „${t.label}“ fehlt.`);
       }
       const checklist = template
         .filter((t) => byKey.has(t.key))
         .map((t) => ({ key: t.key, label: t.label, ok: byKey.get(t.key)!.ok, note: byKey.get(t.key)!.note ?? null }));
-      if (checklist.some((c) => !c.ok)) hinweise.push('Mindestens ein Checklistenpunkt ist nicht in Ordnung. Bitte als Mangel melden, falls noch nicht geschehen.');
+      if (checklist.some((c) => !c.ok)) hinweise.push('Mindestens ein Prüfpunkt ist nicht in Ordnung. Bitte als Mangel melden, falls noch nicht geschehen.');
 
       // Mängel und Quittungen
       if (b.kind === 'maengelmeldung' && !b.defect) problems.push('Bei einer Mängelmeldung fehlt die Beschreibung des Mangels.');
@@ -248,6 +248,52 @@ export function entryRoutes(app: FastifyInstance, db: Db) {
       ? (await db.query(`SELECT ${ENTRY_COLS} FROM ${ENTRY_FROM} WHERE e.defect_ref = $1 ORDER BY e.seq`, [id])).rows
       : [];
     return { eintrag: entry, nachtraege, quittungen };
+  });
+
+  // Übersicht aller Loks: Status, offene Mängel, letzter Eintrag und letzte Zählerstände.
+  app.get('/api/overview', async (req) => {
+    requireUser(req);
+    const { rows } = await db.query(
+      `SELECT l.id, l.number, l.status, l.active, l.home_location_id, c.id AS class_id, c.code AS class_code,
+              c.name AS class_name, c.counters AS class_counters, c.checklist AS class_checklist,
+              coalesce(d.open_defects, 0)::int AS open_defects,
+              last.kind AS last_kind, last.recorded_at AS last_at, last.author_name AS last_author,
+              last.author_id AS last_author_id, last.location_id AS last_location_id, loc.name AS last_location,
+              lc.counters AS last_counters
+         FROM locomotives l
+         JOIN loco_classes c ON c.id = l.class_id
+         LEFT JOIN LATERAL (
+           SELECT count(*) AS open_defects FROM logbook_entries m
+            WHERE m.locomotive_id = l.id AND m.kind = 'maengelmeldung'
+              AND coalesce((SELECT q.defect_status FROM logbook_entries q WHERE q.defect_ref = m.id ORDER BY q.seq DESC LIMIT 1), 'offen') <> 'behoben'
+         ) d ON true
+         LEFT JOIN LATERAL (
+           SELECT kind, recorded_at, author_name, author_id, location_id FROM logbook_entries
+            WHERE locomotive_id = l.id AND kind IN ('uebernahme', 'uebergabe', 'abstellung') ORDER BY seq DESC LIMIT 1
+         ) last ON true
+         LEFT JOIN locations loc ON loc.id = last.location_id
+         LEFT JOIN LATERAL (
+           SELECT counters FROM logbook_entries WHERE locomotive_id = l.id AND counters <> '{}'::jsonb ORDER BY seq DESC LIMIT 1
+         ) lc ON true
+        WHERE l.active
+        ORDER BY l.number`,
+    );
+    return rows;
+  });
+
+  // Alle offenen Mängel (für die Werkstatt), dringendste zuerst.
+  app.get('/api/open-defects', async (req) => {
+    requireUser(req);
+    const { rows } = await db.query(
+      `SELECT ${ENTRY_COLS}, coalesce(q.defect_status, 'offen') AS aktueller_status, l.status AS locomotive_status
+         FROM ${ENTRY_FROM}
+         LEFT JOIN LATERAL (
+           SELECT defect_status FROM logbook_entries WHERE defect_ref = e.id ORDER BY seq DESC LIMIT 1
+         ) q ON true
+        WHERE e.kind = 'maengelmeldung' AND coalesce(q.defect_status, 'offen') <> 'behoben'
+        ORDER BY CASE e.defect->>'urgency' WHEN 'sperrend' THEN 0 WHEN 'dringend' THEN 1 ELSE 2 END, e.seq`,
+    );
+    return rows;
   });
 
   // Offene Mängel einer Lok: Mängelmeldungen, deren letzte Quittung nicht "behoben" ist.
