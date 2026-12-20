@@ -3,6 +3,29 @@
 Digitales Übergabebuch für Triebfahrzeuge: Web-App für Handy, Tablet und PC mit Anmeldung,
 Nutzerverwaltung, Stammdaten, Übergabebuch-Einträgen, unveränderlichem Protokoll und Backups.
 
+## Demo auf dem eigenen PC starten
+
+Die Demo läuft mit Beispieldaten im Browser, ohne Datenbank und ohne `npm install`.
+Nötig sind nur [Git](https://git-scm.com/) und [Node.js](https://nodejs.org/) (Version 20 oder neuer).
+
+Einmalig herunterladen:
+
+```
+git clone https://github.com/Kranart661/Lok.git
+cd Lok
+```
+
+Danach jedes Mal, um den neuesten Stand zu holen und die Demo zu starten:
+
+- **Windows:** Doppelklick auf `demo.cmd`
+- **Mac und Linux:** `make demo`
+- **Überall:** `git pull` und dann `npm run demo`
+
+Der Browser öffnet sich mit `http://localhost:8080`. Anmelden mit **L001**, jedes Passwort und
+jeder 6-stellige Code (z. B. 123456) geht. Über die gelbe Leiste oben wechselt man die Rolle.
+Beenden mit Strg+C im Fenster. Die Demo ist nur auf diesem Rechner erreichbar.
+Ist Port 8080 belegt: `PORT=8081 make demo` (Windows: vorher `set PORT=8081`).
+
 ## Web-App (Ordner `web/`)
 
 Läuft im Browser und lässt sich wie eine App auf den Startbildschirm legen. Kein Build-Schritt,
